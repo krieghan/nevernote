@@ -94,7 +94,7 @@ pub async fn create_note(
         r#"
         INSERT INTO notes (notebook_id, title, content)
         VALUES ($1, $2, $3)
-        RETURNING *
+        RETURNING id, notebook_id, title, content, is_pinned, created_at, updated_at
         "#,
         nb.id,
         title,
@@ -133,7 +133,7 @@ pub async fn list_notes_in_notebook(pool: &PgPool, notebook_name: &str) -> Resul
 }
 
 pub async fn get_note_by_id(pool: &PgPool, id: Uuid) -> Result<Note> {
-    sqlx::query_as!(Note, "SELECT * FROM notes WHERE id = $1", id)
+    sqlx::query_as!(Note, "SELECT id, notebook_id, title, content, is_pinned, created_at, updated_at FROM notes WHERE id = $1", id)
         .fetch_optional(pool)
         .await?
         .ok_or_else(|| NotableError::NoteNotFound(id.to_string()).into())
@@ -155,7 +155,7 @@ pub async fn update_note(
             content   = $2,
             is_pinned = $3
         WHERE id = $4
-        RETURNING *
+        RETURNING id, notebook_id, title, content, is_pinned, created_at, updated_at
         "#,
         title.unwrap_or(&existing.title),
         content.unwrap_or(&existing.content),
@@ -181,7 +181,7 @@ pub async fn move_note(pool: &PgPool, note_id: Uuid, target_notebook: &str) -> R
     let nb = get_notebook_by_name(pool, target_notebook).await?;
     let note = sqlx::query_as!(
         Note,
-        "UPDATE notes SET notebook_id = $1 WHERE id = $2 RETURNING *",
+        "UPDATE notes SET notebook_id = $1 WHERE id = $2 RETURNING id, notebook_id, title, content, is_pinned, created_at, updated_at",
         nb.id,
         note_id,
     )

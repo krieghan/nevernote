@@ -1,29 +1,10 @@
 //! REST API layer — all handlers return JSON.
-//!
-//! Routes:
-//!   GET    /api/notebooks
-//!   POST   /api/notebooks
-//!   DELETE /api/notebooks/:name
-//!
-//!   GET    /api/notebooks/:name/notes
-//!   POST   /api/notebooks/:name/notes
-//!
-//!   GET    /api/notes/:id
-//!   PATCH  /api/notes/:id
-//!   DELETE /api/notes/:id
-//!   POST   /api/notes/:id/tags
-//!   DELETE /api/notes/:id/tags/:tag
-//!
-//!   GET    /api/tags
-//!   DELETE /api/tags/:name
-//!
-//!   GET    /api/search?q=…&tags=a,b&notebook=…
 
 use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Json, Response},
-    routing::{delete, get, patch, post},
+    routing::{delete, get, post},
     Router,
 };
 use serde::{Deserialize, Serialize};
@@ -41,6 +22,9 @@ pub struct AppState {
 }
 
 // ── Error type ───────────────────────────────────────────────────────────────
+// We avoid a blanket From<E: Into<anyhow::Error>> impl because it conflicts
+// with axum's own blanket impls and breaks the Handler trait bounds.
+// Instead we implement From only for the concrete error types we use.
 
 struct ApiError(anyhow::Error);
 
@@ -51,10 +35,12 @@ impl IntoResponse for ApiError {
     }
 }
 
-impl<E: Into<anyhow::Error>> From<E> for ApiError {
-    fn from(e: E) -> Self {
-        ApiError(e.into())
-    }
+impl From<anyhow::Error> for ApiError {
+    fn from(e: anyhow::Error) -> Self { ApiError(e) }
+}
+
+impl From<sqlx::Error> for ApiError {
+    fn from(e: sqlx::Error) -> Self { ApiError(anyhow::Error::from(e)) }
 }
 
 type ApiResult<T> = Result<T, ApiError>;
@@ -99,7 +85,11 @@ async fn create_notebook(
     State(s): State<AppState>,
     Json(body): Json<CreateNotebookBody>,
 ) -> ApiResult<impl IntoResponse> {
-    let nb = db::create_notebook(&s.pool, &body.name, body.description.as_deref(), body.stack.as_deref()).await?;
+    let nb = db::create_notebook(
+        &s.pool, &body.name,
+        body.description.as_deref(),
+        body.stack.as_deref(),
+    ).await?;
     Ok((StatusCode::CREATED, Json(nb)))
 }
 
@@ -143,30 +133,29 @@ async fn create_note(
     Ok((StatusCode::CREATED, Json(note)))
 }
 
+#[derive(Serialize)]
+struct NoteDetail {
+    id:            Uuid,
+    notebook_name: String,
+    title:         String,
+    content:       String,
+    is_pinned:     bool,
+    created_at:    chrono::DateTime<chrono::Utc>,
+    updated_at:    chrono::DateTime<chrono::Utc>,
+    tags:          Vec<String>,
+}
+
 async fn get_note(
     State(s): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<impl IntoResponse> {
     let note = db::get_note_by_id(&s.pool, id).await?;
     let tags = note_tags(&s.pool, id).await?;
-    // Fetch notebook name
     let notebook_name: String = sqlx::query_scalar!(
         "SELECT name FROM notebooks WHERE id = $1", note.notebook_id
     )
     .fetch_one(s.pool.as_ref())
     .await?;
-
-    #[derive(Serialize)]
-    struct NoteDetail {
-        id:            Uuid,
-        notebook_name: String,
-        title:         String,
-        content:       String,
-        is_pinned:     bool,
-        created_at:    chrono::DateTime<chrono::Utc>,
-        updated_at:    chrono::DateTime<chrono::Utc>,
-        tags:          Vec<String>,
-    }
 
     Ok(Json(NoteDetail {
         id:            note.id,
@@ -193,13 +182,11 @@ async fn update_note(
     Json(body): Json<UpdateNoteBody>,
 ) -> ApiResult<impl IntoResponse> {
     let note = db::update_note(
-        &s.pool,
-        id,
+        &s.pool, id,
         body.title.as_deref(),
         body.content.as_deref(),
         body.is_pinned,
-    )
-    .await?;
+    ).await?;
     Ok(Json(note))
 }
 
@@ -260,7 +247,7 @@ async fn delete_tag(
 #[derive(Deserialize)]
 struct SearchQuery {
     q:        Option<String>,
-    tags:     Option<String>,   // comma-separated
+    tags:     Option<String>,
     notebook: Option<String>,
 }
 
@@ -282,8 +269,7 @@ async fn search(
         params.q.as_deref(),
         &tags,
         params.notebook.as_deref(),
-    )
-    .await?;
+    ).await?;
     Ok(Json(results))
 }
 

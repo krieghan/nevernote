@@ -14,9 +14,6 @@ pub enum NotableError {
     #[error("A notebook named '{0}' already exists")]
     NotebookAlreadyExists(String),
 
-    #[error("A tag named '{0}' already exists")]
-    TagAlreadyExists(String),
-
     #[error("Database error: {0}")]
     Database(#[from] sqlx::Error),
 }

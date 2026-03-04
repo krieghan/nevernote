@@ -18,8 +18,8 @@ sqlx = { version = "0.7", features = ["runtime-tokio-native-tls", "postgres", "u
 # CLI argument parsing
 clap = { version = "4", features = ["derive"] }
 
-# UUID generation
-uuid = { version = "1", features = ["v4"] }
+# UUID generation — serde feature enables Serialize/Deserialize for Uuid
+uuid = { version = "1", features = ["v4", "serde"] }
 
 # Date/time
 chrono = { version = "0.4", features = ["serde"] }
