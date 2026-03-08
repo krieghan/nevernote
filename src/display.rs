@@ -5,7 +5,7 @@ use crate::models::{Note, NoteWithMeta, Notebook, Tag};
 
 pub fn print_notebooks(notebooks: &[Notebook]) {
     if notebooks.is_empty() {
-        println!("{}", "No notebooks found. Create one with: notable notebook new <name>".yellow());
+        println!("{}", "No notebooks found. Create one with: nevernote notebook new <name>".yellow());
         return;
     }
 

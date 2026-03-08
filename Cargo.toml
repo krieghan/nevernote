@@ -1,11 +1,11 @@
 [package]
-name = "notable"
+name = "nevernote"
 version = "0.1.0"
 edition = "2021"
 description = "A CLI note-taking app inspired by Evernote, backed by PostgreSQL"
 
 [[bin]]
-name = "notable"
+name = "nevernote"
 path = "src/main.rs"
 
 [dependencies]

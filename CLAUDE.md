@@ -21,7 +21,7 @@ cargo install --path .
 Migrations run automatically on startup via `sqlx::migrate!`. The `.env` file must contain `DATABASE_URL`:
 
 ```
-DATABASE_URL=postgres://user:pass@localhost/notable
+DATABASE_URL=postgres://user:pass@localhost/nevernote
 ```
 
 To manage migrations manually (optional):
@@ -32,7 +32,7 @@ sqlx migrate run
 
 ## Architecture
 
-The binary is `notable`. On startup, `main.rs` connects to PostgreSQL, runs pending migrations, parses CLI args with `clap`, and dispatches to the appropriate command handler.
+The binary is `nevernote`. On startup, `main.rs` connects to PostgreSQL, runs pending migrations, parses CLI args with `clap`, and dispatches to the appropriate command handler.
 
 **Key modules:**
 - `src/db.rs` — all SQL queries using `sqlx::query!` / `sqlx::query_as!` macros
@@ -44,7 +44,7 @@ The binary is `notable`. On startup, `main.rs` connects to PostgreSQL, runs pend
 - `src/error.rs` — `NotableError` enum (thiserror); most command code uses `anyhow::Result`
 - `src/frontend.html` — single-file web UI, embedded at compile time via `include_str!`
 
-**Data flow for `notable serve`:** the `serve` function in `main.rs` starts Axum, serving `frontend.html` at `/` and mounting the API router from `api.rs`. The frontend communicates exclusively through the REST API.
+**Data flow for `nevernote serve`:** the `serve` function in `main.rs` starts Axum, serving `frontend.html` at `/` and mounting the API router from `api.rs`. The frontend communicates exclusively through the REST API.
 
 **Short IDs:** notes can be addressed by the first 8 characters of their UUID anywhere in the CLI. Lookups expand the prefix to full UUIDs via `db.rs`.
 

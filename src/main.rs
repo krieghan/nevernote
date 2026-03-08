@@ -12,9 +12,9 @@ use dotenvy::dotenv;
 use sqlx::postgres::PgPoolOptions;
 use std::env;
 
-/// Notable — a fast, local-first note manager backed by PostgreSQL
+/// Nevernote — a fast, local-first note manager backed by PostgreSQL
 #[derive(Parser)]
-#[command(name = "notable", version, about, long_about = None)]
+#[command(name = "nevernote", version, about, long_about = None)]
 struct Cli {
     #[command(subcommand)]
     command: Cmd,
@@ -50,7 +50,7 @@ enum Cmd {
 async fn main() -> Result<()> {
     dotenv().ok();
     let database_url = env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost/notable".to_string());
+        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost/nevernote".to_string());
     let pool = PgPoolOptions::new()
         .max_connections(10)
         .connect(&database_url)
@@ -82,7 +82,7 @@ async fn serve(pool: sqlx::PgPool, addr: String, open_browser: bool) -> Result<(
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     let url = format!("http://{}", addr);
     println!("┌─────────────────────────────────────────┐");
-    println!("│  NOTABLE  //  web ui                    │");
+    println!("│  NEVERNOTE  //  web ui                  │");
     println!("│                                         │");
     println!("│  listening on  {}              │", url);
     println!("│  ctrl+c to stop                         │");

@@ -1,7 +1,7 @@
 use thiserror::Error;
 
 #[derive(Debug, Error)]
-pub enum NotableError {
+pub enum NevernoteError {
     #[error("Notebook not found: {0}")]
     NotebookNotFound(String),
 

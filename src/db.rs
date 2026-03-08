@@ -2,7 +2,7 @@ use anyhow::Result;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::error::NotableError;
+use crate::error::NevernoteError;
 use crate::models::{Note, NoteWithMeta, Notebook, Tag};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -30,7 +30,7 @@ pub async fn create_notebook(
     .await
     .map_err(|e| match &e {
         sqlx::Error::Database(de) if de.constraint() == Some("notebooks_name_idx") => {
-            NotableError::NotebookAlreadyExists(name.to_string()).into()
+            NevernoteError::NotebookAlreadyExists(name.to_string()).into()
         }
         _ => anyhow::Error::from(e),
     })?;
@@ -52,7 +52,7 @@ pub async fn get_notebook_by_name(pool: &PgPool, name: &str) -> Result<Notebook>
     sqlx::query_as!(Notebook, "SELECT * FROM notebooks WHERE name = $1", name)
         .fetch_optional(pool)
         .await?
-        .ok_or_else(|| NotableError::NotebookNotFound(name.to_string()).into())
+        .ok_or_else(|| NevernoteError::NotebookNotFound(name.to_string()).into())
 }
 
 pub async fn rename_notebook(pool: &PgPool, old_name: &str, new_name: &str) -> Result<Notebook> {
@@ -64,7 +64,7 @@ pub async fn rename_notebook(pool: &PgPool, old_name: &str, new_name: &str) -> R
     )
     .fetch_optional(pool)
     .await?
-    .ok_or_else(|| NotableError::NotebookNotFound(old_name.to_string()))?;
+    .ok_or_else(|| NevernoteError::NotebookNotFound(old_name.to_string()))?;
     Ok(nb)
 }
 
@@ -73,7 +73,7 @@ pub async fn delete_notebook(pool: &PgPool, name: &str) -> Result<u64> {
         .execute(pool)
         .await?;
     if res.rows_affected() == 0 {
-        return Err(NotableError::NotebookNotFound(name.to_string()).into());
+        return Err(NevernoteError::NotebookNotFound(name.to_string()).into());
     }
     Ok(res.rows_affected())
 }
@@ -136,7 +136,7 @@ pub async fn get_note_by_id(pool: &PgPool, id: Uuid) -> Result<Note> {
     sqlx::query_as!(Note, "SELECT id, notebook_id, title, content, is_pinned, created_at, updated_at FROM notes WHERE id = $1", id)
         .fetch_optional(pool)
         .await?
-        .ok_or_else(|| NotableError::NoteNotFound(id.to_string()).into())
+        .ok_or_else(|| NevernoteError::NoteNotFound(id.to_string()).into())
 }
 
 pub async fn update_note(
@@ -172,7 +172,7 @@ pub async fn delete_note(pool: &PgPool, id: Uuid) -> Result<()> {
         .execute(pool)
         .await?;
     if res.rows_affected() == 0 {
-        return Err(NotableError::NoteNotFound(id.to_string()).into());
+        return Err(NevernoteError::NoteNotFound(id.to_string()).into());
     }
     Ok(())
 }
@@ -187,7 +187,7 @@ pub async fn move_note(pool: &PgPool, note_id: Uuid, target_notebook: &str) -> R
     )
     .fetch_optional(pool)
     .await?
-    .ok_or_else(|| NotableError::NoteNotFound(note_id.to_string()))?;
+    .ok_or_else(|| NevernoteError::NoteNotFound(note_id.to_string()))?;
     Ok(note)
 }
 
@@ -272,7 +272,7 @@ pub async fn delete_tag(pool: &PgPool, name: &str) -> Result<()> {
         .execute(pool)
         .await?;
     if res.rows_affected() == 0 {
-        return Err(NotableError::TagNotFound(name.to_string()).into());
+        return Err(NevernoteError::TagNotFound(name.to_string()).into());
     }
     Ok(())
 }

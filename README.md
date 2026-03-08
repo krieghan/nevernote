@@ -1,4 +1,4 @@
-# Notable
+# Nevernote
 
 A fast, local-first CLI note manager inspired by Evernote, built in **Rust** with a **PostgreSQL** backend.
 
@@ -29,10 +29,10 @@ A fast, local-first CLI note manager inspired by Evernote, built in **Rust** wit
 
 ```bash
 # 1. Clone / enter the project
-cd notable
+cd nevernote
 
 # 2. Create the database
-createdb notable
+createdb nevernote
 
 # 3. Configure connection (copy and edit)
 cp .env.example .env
@@ -49,17 +49,17 @@ cargo install --path .
 
 ## Web UI
 
-Notable includes a built-in web interface with a **dark hacker aesthetic** — phosphor-green terminal UI, CRT scanlines, and glitch effects.
+Nevernote includes a built-in web interface with a **dark hacker aesthetic** — phosphor-green terminal UI, CRT scanlines, and glitch effects.
 
 ```bash
 # Start the server (opens browser automatically)
-notable serve
+nevernoteserve
 
 # Custom address
-notable serve --addr 0.0.0.0:8080
+nevernoteserve --addr 0.0.0.0:8080
 
 # Don't open browser
-notable serve --no-open
+nevernoteserve --no-open
 ```
 
 Then open [http://localhost:3000](http://localhost:3000) in your browser.
@@ -81,84 +81,84 @@ Then open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ```bash
 # Create
-notable notebook new "Work"
-notable notebook new "Personal" --stack "Life" --description "Personal notes"
+nevernotenotebook new "Work"
+nevernotenotebook new "Personal" --stack "Life" --description "Personal notes"
 
 # List
-notable notebook list
+nevernotenotebook list
 
 # Rename
-notable notebook rename "Work" "Work 2024"
+nevernotenotebook rename "Work" "Work 2024"
 
 # Delete (all notes inside are also deleted)
-notable notebook delete "Work" --force
+nevernotenotebook delete "Work" --force
 ```
 
 ### Notes
 
 ```bash
 # Create a note
-notable note new "Work" "Meeting notes" --content "Discussed Q3 roadmap..." --tags "work,meetings"
+nevernotenote new "Work" "Meeting notes" --content "Discussed Q3 roadmap..." --tags "work,meetings"
 
 # Pipe content from stdin
-echo "# Ideas\n- Use Rust" | notable note new "Personal" "Ideas" --content -
+echo "# Ideas\n- Use Rust" | nevernotenote new "Personal" "Ideas" --content -
 
 # List notes in a notebook
-notable note list "Work"
+nevernotenote list "Work"
 
 # Show full note (use short ID from list)
-notable note show a1b2c3d4
+nevernotenote show a1b2c3d4
 
 # Edit
-notable note edit a1b2c3d4 --title "Updated Title" --content "New content"
-notable note edit a1b2c3d4 --pin     # pin the note
-notable note edit a1b2c3d4 --unpin   # unpin
+nevernotenote edit a1b2c3d4 --title "Updated Title" --content "New content"
+nevernotenote edit a1b2c3d4 --pin     # pin the note
+nevernotenote edit a1b2c3d4 --unpin   # unpin
 
 # Tag / untag
-notable note tag a1b2c3d4 rust,programming,backend
-notable note untag a1b2c3d4 backend
+nevernotenote tag a1b2c3d4 rust,programming,backend
+nevernotenote untag a1b2c3d4 backend
 
 # Move to another notebook
-notable note move a1b2c3d4 "Personal"
+nevernotenote move a1b2c3d4 "Personal"
 
 # Delete
-notable note delete a1b2c3d4 --force
+nevernotenote delete a1b2c3d4 --force
 ```
 
 ### Tags
 
 ```bash
 # List all tags with usage counts
-notable tag list
+nevernotetag list
 
 # Delete a tag (removes from all notes, notes themselves are kept)
-notable tag delete "old-tag"
+nevernotetag delete "old-tag"
 ```
 
 ### Importing from Evernote (.enex)
 
-Export your notes from the Evernote desktop app via **File → Export Notes to Archive…** and choose the `.enex` format. Then import them into Notable:
+Export your notes from the Evernote desktop app via **File → Export Notes to Archive…** and choose the `.enex` format. Then import them into Nevernote:
 
 ```bash
 # Import a single .enex file (notebook name defaults to the filename)
-notable import MyNotebook.enex
+nevernoteimport MyNotebook.enex
 
 # Import into a specific notebook (created automatically if needed)
-notable import MyNotebook.enex --notebook "Work"
+nevernoteimport MyNotebook.enex --notebook "Work"
 
 # Import an entire directory of .enex files
-notable import ./evernote-exports/
+nevernoteimport ./evernote-exports/
 
 # Preview what would be imported without touching the database
-notable import MyNotebook.enex --dry-run
+nevernoteimport MyNotebook.enex --dry-run
 
 # Skip notes that already exist in the target notebook (safe re-run)
-notable import MyNotebook.enex --skip-duplicates
+nevernoteimport MyNotebook.enex --skip-duplicates
 ```
 
 **What gets imported:**
 
-| ENEX field | Notable field |
+| ENEX field | Nevernote field |
 |---|---|
 | `<title>` | Note title |
 | `<content>` (ENML/HTML) | Note content (HTML tags stripped to plain text) |
@@ -174,16 +174,16 @@ Attachments (images, PDFs) embedded in ENEX files are not currently stored, but 
 
 ```bash
 # Full-text search
-notable search --query "Q3 roadmap"
+nevernotesearch --query "Q3 roadmap"
 
 # Filter by tag(s)
-notable search --tags "rust,backend"
+nevernotesearch --tags "rust,backend"
 
 # Full-text + tag filter
-notable search --query "meeting" --tags "work"
+nevernotesearch --query "meeting" --tags "work"
 
 # Restrict to a notebook
-notable search --query "ideas" --notebook "Personal"
+nevernotesearch --query "ideas" --notebook "Personal"
 ```
 
 ---
