@@ -2,6 +2,7 @@ use anyhow::Result;
 use clap::Subcommand;
 use colored::Colorize;
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use crate::{db, display};
 
@@ -37,20 +38,20 @@ pub enum NotebookCmd {
     },
 }
 
-pub async fn run(cmd: NotebookCmd, pool: &PgPool) -> Result<()> {
+pub async fn run(cmd: NotebookCmd, pool: &PgPool, user_id: Uuid) -> Result<()> {
     match cmd {
         NotebookCmd::New { name, description, stack } => {
-            let nb = db::create_notebook(pool, &name, description.as_deref(), stack.as_deref()).await?;
+            let nb = db::create_notebook(pool, user_id, &name, description.as_deref(), stack.as_deref()).await?;
             println!("{} Created notebook '{}'", "✓".green(), nb.name.bold());
         }
 
         NotebookCmd::List => {
-            let notebooks = db::list_notebooks(pool).await?;
+            let notebooks = db::list_notebooks(pool, user_id).await?;
             display::print_notebooks(&notebooks);
         }
 
         NotebookCmd::Rename { old_name, new_name } => {
-            let nb = db::rename_notebook(pool, &old_name, &new_name).await?;
+            let nb = db::rename_notebook(pool, user_id, &old_name, &new_name).await?;
             println!("{} Renamed '{}' → '{}'", "✓".green(), old_name, nb.name.bold());
         }
 
@@ -63,7 +64,7 @@ pub async fn run(cmd: NotebookCmd, pool: &PgPool) -> Result<()> {
                 );
                 return Ok(());
             }
-            db::delete_notebook(pool, &name).await?;
+            db::delete_notebook(pool, user_id, &name).await?;
             println!("{} Deleted notebook '{}'", "✓".green(), name.bold());
         }
     }

@@ -3,6 +3,22 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 #[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct User {
+    pub id:            Uuid,
+    pub email:         String,
+    #[serde(skip_serializing)]
+    #[allow(dead_code)]
+    pub password_hash: Option<String>,
+    pub display_name:  Option<String>,
+    #[serde(skip_serializing)]
+    #[allow(dead_code)]
+    pub google_id:     Option<String>,
+    pub avatar_url:    Option<String>,
+    pub created_at:    DateTime<Utc>,
+    pub updated_at:    DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
 pub struct Notebook {
     pub id:          Uuid,
     pub name:        String,

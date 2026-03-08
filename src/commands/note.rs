@@ -81,17 +81,20 @@ pub enum NoteCmd {
     },
 }
 
-/// Resolve a short ID prefix to a full UUID.
-async fn resolve_id(pool: &PgPool, id_str: &str) -> Result<Uuid> {
-    // Try exact parse first
+/// Resolve a short ID prefix to a full UUID, scoped to the given user.
+async fn resolve_id(pool: &PgPool, user_id: Uuid, id_str: &str) -> Result<Uuid> {
     if let Ok(uuid) = Uuid::parse_str(id_str) {
         return Ok(uuid);
     }
 
-    // Otherwise search by prefix
     let rows = sqlx::query_scalar!(
-        "SELECT id FROM notes WHERE id::text LIKE $1",
-        format!("{id_str}%")
+        r#"
+        SELECT n.id FROM notes n
+        JOIN notebooks nb ON nb.id = n.notebook_id
+        WHERE n.id::text LIKE $1 AND nb.user_id = $2
+        "#,
+        format!("{id_str}%"),
+        user_id,
     )
     .fetch_all(pool)
     .await?;
@@ -103,12 +106,12 @@ async fn resolve_id(pool: &PgPool, id_str: &str) -> Result<Uuid> {
     }
 }
 
-/// Fetch tags for a note
+/// Fetch tags for a note (display only; no user check needed since note was already verified).
 async fn note_tags(pool: &PgPool, note_id: Uuid) -> Result<Vec<crate::models::Tag>> {
     let tags = sqlx::query_as!(
         crate::models::Tag,
         r#"
-        SELECT t.* FROM tags t
+        SELECT t.id, t.name, t.created_at FROM tags t
         JOIN note_tags nt ON nt.tag_id = t.id
         WHERE nt.note_id = $1
         ORDER BY t.name
@@ -120,24 +123,24 @@ async fn note_tags(pool: &PgPool, note_id: Uuid) -> Result<Vec<crate::models::Ta
     Ok(tags)
 }
 
-pub async fn run(cmd: NoteCmd, pool: &PgPool) -> Result<()> {
+pub async fn run(cmd: NoteCmd, pool: &PgPool, user_id: Uuid) -> Result<()> {
     match cmd {
         NoteCmd::New { notebook, title, content, tags } => {
-            let note = db::create_note(pool, &notebook, &title, &content).await?;
+            let note = db::create_note(pool, user_id, &notebook, &title, &content).await?;
             if !tags.is_empty() {
-                db::add_tags_to_note(pool, note.id, &tags).await?;
+                db::add_tags_to_note(pool, user_id, note.id, &tags).await?;
             }
             println!("{} Created note '{}' [{}]", "✓".green(), note.title.bold(), &note.id.to_string()[..8]);
         }
 
         NoteCmd::List { notebook } => {
-            let notes = db::list_notes_in_notebook(pool, &notebook).await?;
+            let notes = db::list_notes_in_notebook(pool, user_id, &notebook).await?;
             display::print_notes(&notes);
         }
 
         NoteCmd::Show { id } => {
-            let uuid = resolve_id(pool, &id).await?;
-            let note = db::get_note_by_id(pool, uuid).await?;
+            let uuid = resolve_id(pool, user_id, &id).await?;
+            let note = db::get_note_by_id(pool, user_id, uuid).await?;
             let tags = note_tags(pool, uuid).await?;
             let nb = sqlx::query_scalar!("SELECT name FROM notebooks WHERE id = $1", note.notebook_id)
                 .fetch_one(pool)
@@ -146,27 +149,27 @@ pub async fn run(cmd: NoteCmd, pool: &PgPool) -> Result<()> {
         }
 
         NoteCmd::Edit { id, title, content, pin, unpin } => {
-            let uuid = resolve_id(pool, &id).await?;
+            let uuid = resolve_id(pool, user_id, &id).await?;
             let is_pinned = if pin { Some(true) } else if unpin { Some(false) } else { None };
-            let note = db::update_note(pool, uuid, title.as_deref(), content.as_deref(), is_pinned).await?;
+            let note = db::update_note(pool, user_id, uuid, title.as_deref(), content.as_deref(), is_pinned).await?;
             println!("{} Updated note '{}' [{}]", "✓".green(), note.title.bold(), &note.id.to_string()[..8]);
         }
 
         NoteCmd::Tag { id, tags } => {
-            let uuid = resolve_id(pool, &id).await?;
-            db::add_tags_to_note(pool, uuid, &tags).await?;
+            let uuid = resolve_id(pool, user_id, &id).await?;
+            db::add_tags_to_note(pool, user_id, uuid, &tags).await?;
             println!("{} Tagged note [{}] with: {}", "✓".green(), &id[..8.min(id.len())], tags.join(", ").blue());
         }
 
         NoteCmd::Untag { id, tags } => {
-            let uuid = resolve_id(pool, &id).await?;
-            db::remove_tags_from_note(pool, uuid, &tags).await?;
+            let uuid = resolve_id(pool, user_id, &id).await?;
+            db::remove_tags_from_note(pool, user_id, uuid, &tags).await?;
             println!("{} Removed tags from note [{}]: {}", "✓".green(), &id[..8.min(id.len())], tags.join(", "));
         }
 
         NoteCmd::Move { id, target } => {
-            let uuid = resolve_id(pool, &id).await?;
-            let note = db::move_note(pool, uuid, &target).await?;
+            let uuid = resolve_id(pool, user_id, &id).await?;
+            let note = db::move_note(pool, user_id, uuid, &target).await?;
             println!("{} Moved '{}' to notebook '{}'", "✓".green(), note.title.bold(), target.bold());
         }
 
@@ -175,8 +178,8 @@ pub async fn run(cmd: NoteCmd, pool: &PgPool) -> Result<()> {
                 println!("{} Pass --force to confirm deletion of note '{id}'.", "⚠".yellow());
                 return Ok(());
             }
-            let uuid = resolve_id(pool, &id).await?;
-            db::delete_note(pool, uuid).await?;
+            let uuid = resolve_id(pool, user_id, &id).await?;
+            db::delete_note(pool, user_id, uuid).await?;
             println!("{} Deleted note [{}]", "✓".green(), &id[..8.min(id.len())]);
         }
     }

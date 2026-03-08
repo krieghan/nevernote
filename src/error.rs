@@ -14,6 +14,9 @@ pub enum NevernoteError {
     #[error("A notebook named '{0}' already exists")]
     NotebookAlreadyExists(String),
 
+    #[error("User not found: {0}")]
+    UserNotFound(String),
+
     #[error("Database error: {0}")]
     Database(#[from] sqlx::Error),
 }

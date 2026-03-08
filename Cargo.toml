@@ -52,3 +52,9 @@ tower-http = { version = "0.5", features = ["cors", "trace"] }
 
 # HTTP types
 http = "1"
+
+# Authentication — JWT tokens
+jsonwebtoken = "9"
+
+# HTTP client for Google OAuth token exchange and userinfo
+reqwest = { version = "0.12", features = ["json"] }

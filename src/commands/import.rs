@@ -3,6 +3,7 @@ use clap::Args;
 use colored::Colorize;
 use sqlx::PgPool;
 use std::path::PathBuf;
+use uuid::Uuid;
 
 use crate::{db, enex};
 
@@ -29,8 +30,7 @@ pub struct ImportArgs {
     pub dry_run: bool,
 }
 
-pub async fn run(args: ImportArgs, pool: &PgPool) -> Result<()> {
-    // Collect all .enex files to process
+pub async fn run(args: ImportArgs, pool: &PgPool, user_id: Uuid) -> Result<()> {
     let files: Vec<PathBuf> = if args.path.is_dir() {
         std::fs::read_dir(&args.path)?
             .filter_map(|entry| {
@@ -71,7 +71,6 @@ pub async fn run(args: ImportArgs, pool: &PgPool) -> Result<()> {
             .and_then(|s| s.to_str())
             .unwrap_or("Imported");
 
-        // Determine target notebook name
         let notebook_name = args
             .notebook
             .clone()
@@ -112,9 +111,8 @@ pub async fn run(args: ImportArgs, pool: &PgPool) -> Result<()> {
             continue;
         }
 
-        // Ensure the notebook exists
-        let notebook = ensure_notebook(pool, &notebook_name, args.create_notebook).await?;
-        let _ = notebook; // we only need the side effect
+        let notebook = ensure_notebook(pool, user_id, &notebook_name, args.create_notebook).await?;
+        let _ = notebook;
 
         for note in notes {
             let title = if note.title.is_empty() {
@@ -123,18 +121,18 @@ pub async fn run(args: ImportArgs, pool: &PgPool) -> Result<()> {
                 note.title.clone()
             };
 
-            // Duplicate check
             if args.skip_duplicates {
                 let exists: bool = sqlx::query_scalar!(
                     r#"
                     SELECT EXISTS (
                         SELECT 1 FROM notes n
                         JOIN notebooks nb ON nb.id = n.notebook_id
-                        WHERE nb.name = $1 AND n.title = $2
+                        WHERE nb.name = $1 AND n.title = $2 AND nb.user_id = $3
                     ) AS "exists!"
                     "#,
                     notebook_name,
                     title,
+                    user_id,
                 )
                 .fetch_one(pool)
                 .await?;
@@ -146,9 +144,8 @@ pub async fn run(args: ImportArgs, pool: &PgPool) -> Result<()> {
                 }
             }
 
-            // Insert the note
             let content = note.content.trim().to_string();
-            let created_note = match db::create_note(pool, &notebook_name, &title, &content).await {
+            let created_note = match db::create_note(pool, user_id, &notebook_name, &title, &content).await {
                 Ok(n) => n,
                 Err(e) => {
                     eprintln!("    {} Failed to import '{}': {e}", "✗".red(), title);
@@ -157,8 +154,6 @@ pub async fn run(args: ImportArgs, pool: &PgPool) -> Result<()> {
                 }
             };
 
-            // Backfill the original Evernote timestamps if available.
-            // (created_at / updated_at default to NOW() from the DB trigger; override them here.)
             if note.created_at.is_some() || note.updated_at.is_some() {
                 let _ = sqlx::query!(
                     "UPDATE notes SET created_at = COALESCE($1, created_at), updated_at = COALESCE($2, updated_at) WHERE id = $3",
@@ -170,15 +165,12 @@ pub async fn run(args: ImportArgs, pool: &PgPool) -> Result<()> {
                 .await;
             }
 
-            // Apply tags
             if !note.tags.is_empty() {
-                if let Err(e) = db::add_tags_to_note(pool, created_note.id, &note.tags).await {
+                if let Err(e) = db::add_tags_to_note(pool, user_id, created_note.id, &note.tags).await {
                     eprintln!("    {} Warning: could not add tags to '{}': {e}", "⚠".yellow(), title);
                 }
             }
 
-            // Store author / source-url as a prepended header in content if present
-            // (We already imported content above; optionally enrich it here.)
             let mut meta_lines = vec![];
             if let Some(ref author) = note.author {
                 meta_lines.push(format!("Author: {author}"));
@@ -208,16 +200,11 @@ pub async fn run(args: ImportArgs, pool: &PgPool) -> Result<()> {
                 format!(" [{}]", note.tags.join(", ").blue())
             };
 
-            println!(
-                "    {} {}{tag_display}",
-                "✓".green(),
-                title.green()
-            );
+            println!("    {} {}{tag_display}", "✓".green(), title.green());
             total_imported += 1;
         }
     }
 
-    // Summary
     println!();
     println!("{}", "─".repeat(50));
     println!(
@@ -233,13 +220,17 @@ pub async fn run(args: ImportArgs, pool: &PgPool) -> Result<()> {
     Ok(())
 }
 
-/// Return the notebook, creating it first if `create` is true and it doesn't exist.
-async fn ensure_notebook(pool: &PgPool, name: &str, create: bool) -> Result<crate::models::Notebook> {
-    match db::get_notebook_by_name(pool, name).await {
+async fn ensure_notebook(
+    pool: &PgPool,
+    user_id: Uuid,
+    name: &str,
+    create: bool,
+) -> Result<crate::models::Notebook> {
+    match db::get_notebook_by_name(pool, user_id, name).await {
         Ok(nb) => Ok(nb),
         Err(_) if create => {
             println!("  {} Creating notebook '{}'", "+".cyan(), name.cyan());
-            db::create_notebook(pool, name, None, None).await
+            db::create_notebook(pool, user_id, name, None, None).await
         }
         Err(e) => Err(e),
     }
