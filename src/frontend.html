@@ -71,10 +71,152 @@
   #app {
     display: grid;
     grid-template-columns: 220px 280px 1fr;
-    grid-template-rows: 40px 1fr;
+    grid-template-rows: 40px 34px 1fr;
     height: 100vh;
     gap: 0;
   }
+
+  /* ── Nav bar ── */
+  #nav-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    border-right: 1px solid var(--border);
+    border-bottom: 2px solid transparent;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 0 18px;
+    height: 34px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .nav-btn:hover { color: var(--text-bright); background: var(--panel2); }
+
+  .nav-btn.active {
+    color: var(--green);
+    border-bottom-color: var(--green);
+    background: var(--green-dark);
+    text-shadow: 0 0 6px var(--green-dim);
+  }
+
+  /* ── Tags page ── */
+  #tags-page {
+    grid-column: 1 / -1;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  #tags-page.visible { display: flex; }
+
+  #tags-page-header {
+    padding: 16px 24px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  #tags-page-title {
+    font-family: var(--display);
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--green);
+    text-shadow: 0 0 8px var(--green-dim);
+  }
+
+  #tags-page-subtitle {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  #tags-search-bar {
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    background: var(--bg2);
+  }
+
+  #tags-search-bar input {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    flex: 1;
+  }
+
+  #tags-search-bar input::placeholder { color: var(--text-dim); }
+
+  #tags-grid {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-content: flex-start;
+  }
+
+  .tag-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    border-radius: 2px;
+  }
+
+  .tag-card:hover {
+    border-color: var(--green-dim);
+    background: var(--green-dark);
+    box-shadow: 0 0 10px var(--green-glow);
+  }
+
+  .tag-card-name {
+    color: var(--green-dim);
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+
+  .tag-card-count {
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+
+  .tag-card-delete {
+    margin-left: auto;
+    color: var(--text-dim);
+    font-size: 11px;
+    opacity: 0;
+    transition: opacity 0.1s, color 0.1s;
+    padding: 0 2px;
+  }
+
+  .tag-card:hover .tag-card-delete { opacity: 1; }
+  .tag-card-delete:hover { color: var(--red) !important; }
 
   /* ── Header ── */
   #header {
@@ -582,15 +724,17 @@
 
   /* ── Tag filter bar ── */
   #tag-filter-bar {
-    padding: 6px 12px;
+    padding: 4px 12px;
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
     border-bottom: 1px solid var(--border);
     background: var(--bg2);
     flex-shrink: 0;
-    min-height: 34px;
+    max-height: 60px;
+    overflow-y: auto;
     align-items: center;
+    align-content: center;
   }
 
   .tag-filter-chip {
@@ -668,6 +812,25 @@
     </div>
   </header>
 
+  <!-- Nav bar -->
+  <nav id="nav-bar">
+    <button class="nav-btn active" id="nav-notebooks" onclick="showView('notebooks')">[NOTEBOOKS]</button>
+    <button class="nav-btn" id="nav-tags" onclick="showView('tags')">[TAGS]</button>
+  </nav>
+
+  <!-- Tags page (full-width, hidden by default) -->
+  <div id="tags-page">
+    <div id="tags-page-header">
+      <span id="tags-page-title">TAGS</span>
+      <span id="tags-page-subtitle">click a tag to filter notes</span>
+    </div>
+    <div id="tags-search-bar">
+      <span style="color:var(--text-dim);font-size:11px">&gt;_</span>
+      <input type="text" id="tags-search-input" placeholder="filter tags..." autocomplete="off" oninput="filterTagCards(this.value)">
+    </div>
+    <div id="tags-grid"></div>
+  </div>
+
   <!-- Notebooks panel -->
   <div class="panel" id="notebooks-panel">
     <div class="panel-header">
@@ -690,8 +853,9 @@
     <div id="search-bar">
       <span id="search-label">&gt;_</span>
       <input type="text" id="search-input" placeholder="search notes..." autocomplete="off" oninput="onSearchInput(this.value)">
+      <button class="icon-btn" id="tag-toggle-btn" onclick="toggleTagBar()" title="Filter by tag">[#]</button>
     </div>
-    <div id="tag-filter-bar"></div>
+    <div id="tag-filter-bar" style="display:none"></div>
     <div class="panel-body" id="note-list"></div>
   </div>
 
@@ -812,6 +976,9 @@ const DELETE = (p)    => api('DELETE', p);
 // ═══════════════════════════════════════════════════════════
 async function loadNotebooks() {
   state.notebooks = await GET('/api/notebooks');
+  // Build an id → notebook lookup map so onclick handlers can use just the id
+  state.notebookMap = {};
+  for (const nb of state.notebooks) state.notebookMap[nb.id] = nb;
   renderNotebooks();
   if (state.notebooks.length && !state.activeNotebook) {
     selectNotebook(state.notebooks[0]);
@@ -825,7 +992,6 @@ function renderNotebooks() {
     return;
   }
 
-  // Group by stack
   const stacks = {};
   for (const nb of state.notebooks) {
     const s = nb.stack || '';
@@ -840,15 +1006,20 @@ function renderNotebooks() {
     }
     for (const nb of nbs) {
       const active = state.activeNotebook && state.activeNotebook.id === nb.id;
-      const noteCount = '';
-      html += `<div class="notebook-item ${active ? 'active' : ''}" onclick="selectNotebook(${JSON.stringify(nb).replace(/"/g, '&quot;')})">
+      html += `<div class="notebook-item ${active ? 'active' : ''}" onclick="selectNotebookById('${nb.id}')">
         <span class="nb-icon">📁</span>
         <span class="nb-name">${esc(nb.name)}</span>
-        <span class="nb-delete" onclick="event.stopPropagation();deleteNotebook('${nb.name}')" title="Delete">✕</span>
+        <span class="nb-delete" onclick="event.stopPropagation();deleteNotebook('${esc(nb.name)}')" title="Delete">✕</span>
       </div>`;
     }
   }
   el.innerHTML = html;
+}
+
+function selectNotebookById(id) {
+  const nb = state.notebookMap && state.notebookMap[id];
+  if (!nb) { toast('notebook not found', 'error'); return; }
+  selectNotebook(nb);
 }
 
 async function selectNotebook(nb) {
@@ -920,8 +1091,12 @@ async function loadNotes() {
   const endpoint = state.searchQuery
     ? `/api/search?q=${encodeURIComponent(state.searchQuery)}&notebook=${encodeURIComponent(state.activeNotebook.name)}`
     : `/api/notebooks/${encodeURIComponent(state.activeNotebook.name)}/notes`;
-  state.notes = await GET(endpoint);
-  renderNotes();
+  try {
+    state.notes = await GET(endpoint);
+    renderNotes();
+  } catch(e) {
+    toast('failed to load notes: ' + e.message, 'error');
+  }
 }
 
 function renderNotes() {
@@ -1120,6 +1295,20 @@ async function loadTags() {
   renderTagFilterBar();
 }
 
+function toggleTagBar() {
+  const bar = document.getElementById('tag-filter-bar');
+  const btn = document.getElementById('tag-toggle-btn');
+  const isVisible = bar.style.display !== 'none';
+  if (isVisible) {
+    bar.style.display = 'none';
+    btn.classList.remove('active');
+  } else {
+    bar.style.display = 'flex';
+    btn.classList.add('active');
+    renderTagFilterBar();
+  }
+}
+
 function renderTagFilterBar() {
   const bar = document.getElementById('tag-filter-bar');
   if (!state.tags.length) { bar.innerHTML = ''; return; }
@@ -1168,6 +1357,85 @@ async function removeTag(tag) {
     state.activeNote.tags = (state.activeNote.tags || []).filter(t => t !== tag);
     renderNoteTags(state.activeNote.tags);
     await loadTags();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  VIEW SWITCHING
+// ═══════════════════════════════════════════════════════════
+function showView(view) {
+  const notebooksPanel  = document.getElementById('notebooks-panel');
+  const notesPanel      = document.getElementById('notes-panel');
+  const editorPanel     = document.getElementById('editor-panel');
+  const tagsPage        = document.getElementById('tags-page');
+  const navNotebooks    = document.getElementById('nav-notebooks');
+  const navTags         = document.getElementById('nav-tags');
+
+  if (view === 'notebooks') {
+    notebooksPanel.style.display = '';
+    notesPanel.style.display     = '';
+    editorPanel.style.display    = '';
+    tagsPage.classList.remove('visible');
+    navNotebooks.classList.add('active');
+    navTags.classList.remove('active');
+  } else if (view === 'tags') {
+    notebooksPanel.style.display = 'none';
+    notesPanel.style.display     = 'none';
+    editorPanel.style.display    = 'none';
+    tagsPage.classList.add('visible');
+    navNotebooks.classList.remove('active');
+    navTags.classList.add('active');
+    renderTagsPage();
+  }
+}
+
+function renderTagsPage() {
+  const grid = document.getElementById('tags-grid');
+  const query = (document.getElementById('tags-search-input').value || '').toLowerCase();
+  const tags = state.tags.filter(t => !query || t.name.toLowerCase().includes(query));
+
+  document.getElementById('tags-page-subtitle').textContent =
+    `${tags.length} tag${tags.length !== 1 ? 's' : ''} // click to filter notes`;
+
+  if (!tags.length) {
+    grid.innerHTML = '<div style="color:var(--text-dim);font-size:12px;padding:8px;">no tags found</div>';
+    return;
+  }
+
+  grid.innerHTML = tags.map(t => `
+    <div class="tag-card" onclick="selectTagFilter('${esc(t.name)}')">
+      <span class="tag-card-name">#${esc(t.name)}</span>
+      <span class="tag-card-count">${t.note_count} note${t.note_count !== 1 ? 's' : ''}</span>
+      <span class="tag-card-delete" onclick="event.stopPropagation();deleteTagFromPage('${esc(t.name)}')" title="Delete tag">✕</span>
+    </div>`
+  ).join('');
+}
+
+function filterTagCards(query) {
+  renderTagsPage();
+}
+
+async function selectTagFilter(tagName) {
+  // Switch to notebooks view and activate the tag filter
+  showView('notebooks');
+  state.filterTags.clear();
+  state.filterTags.add(tagName);
+  // Show the tag bar with this filter active
+  const bar = document.getElementById('tag-filter-bar');
+  const btn = document.getElementById('tag-toggle-btn');
+  bar.style.display = 'flex';
+  btn.classList.add('active');
+  renderTagFilterBar();
+  renderNotes();
+}
+
+async function deleteTagFromPage(name) {
+  if (!confirm(`Delete tag "#${name}"? It will be removed from all notes.`)) return;
+  try {
+    await DELETE(`/api/tags/${encodeURIComponent(name)}`);
+    toast(`tag "${name}" deleted`);
+    await loadTags();
+    renderTagsPage();
   } catch(e) { toast(e.message, 'error'); }
 }
 
