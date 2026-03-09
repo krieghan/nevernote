@@ -71,7 +71,7 @@
   #app {
     display: grid;
     grid-template-columns: 220px 280px 1fr;
-    grid-template-rows: 40px 34px 1fr;
+    grid-template-rows: 40px 34px auto 1fr;
     height: 100vh;
     gap: 0;
   }
@@ -362,15 +362,22 @@
     border: 1px solid var(--border);
   }
 
-  .nb-delete {
+  .nb-rename, .nb-share, .nb-delete {
     opacity: 0;
     transition: opacity 0.15s;
-    font-size: 10px;
-    color: var(--red);
+    font-size: 12px;
     cursor: pointer;
     padding: 2px 4px;
   }
 
+  .nb-rename { color: var(--text-dim); }
+  .nb-rename:hover { color: var(--green); }
+  .nb-share { color: var(--text-dim); font-size: 11px; }
+  .nb-share:hover { color: var(--green); }
+  .nb-delete { color: var(--red); font-size: 10px; }
+
+  .notebook-item:hover .nb-rename,
+  .notebook-item:hover .nb-share,
   .notebook-item:hover .nb-delete { opacity: 1; }
 
   /* ── Note list ── */
@@ -538,6 +545,39 @@
 
   #note-body::placeholder { color: var(--text-dim); }
 
+  /* ── Task / preview view ── */
+  #note-preview {
+    flex: 1;
+    overflow-y: auto;
+    line-height: 1.7;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .preview-line { white-space: pre-wrap; min-height: 1.7em; }
+
+  .task-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 1px 0;
+  }
+
+  .task-item input[type="checkbox"] {
+    accent-color: var(--green);
+    cursor: pointer;
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .task-item .task-label { flex: 1; }
+  .task-item.done .task-label {
+    text-decoration: line-through;
+    color: var(--text-dim);
+  }
+
   /* ── Empty state ── */
   #empty-state {
     flex: 1;
@@ -656,6 +696,11 @@
   .modal-input:focus {
     border-color: var(--green-dim);
     box-shadow: 0 0 10px var(--green-glow);
+  }
+
+  select.modal-input option {
+    background: var(--panel);
+    color: var(--text-bright);
   }
 
   .modal-actions {
@@ -926,6 +971,130 @@
   }
 
   #logout-btn:hover { border-color: var(--red); color: var(--red); }
+
+  /* ── Guest banner ── */
+  #guest-banner {
+    grid-column: 1 / -1;
+    background: var(--green-dark);
+    border-bottom: 1px solid var(--green-dim);
+    padding: 6px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+
+  #guest-banner-text { color: var(--amber); flex: 1; }
+
+  #guest-banner button {
+    background: none;
+    border: 1px solid var(--green-dim);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+
+  #guest-banner button:hover {
+    background: var(--green-dark);
+    box-shadow: 0 0 8px var(--green-glow);
+  }
+
+  /* ── Theme picker modal ── */
+  #theme-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .theme-card {
+    flex: 1 1 120px;
+    border: 1px solid var(--border-bright);
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 2px;
+    background: var(--bg);
+  }
+
+  .theme-card:hover { box-shadow: 0 0 12px var(--green-glow); }
+
+  .theme-card.selected {
+    border-color: var(--green);
+    box-shadow: 0 0 12px var(--green-glow);
+  }
+
+  .theme-card-swatches {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+
+  .swatch {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  .theme-card-name {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .theme-card.selected .theme-card-name { color: var(--green); }
+
+  /* ══════════════════════════════════════════════════════════
+     Mobile layout — single-panel navigation (≤ 768px)
+     ══════════════════════════════════════════════════════════ */
+  @media (max-width: 768px) {
+    #app {
+      grid-template-columns: 1fr;
+      grid-template-rows: 40px 34px auto 1fr;
+    }
+
+    /* All three main panels occupy the same cell; all hidden by default */
+    #notebooks-panel,
+    #notes-panel,
+    #editor-panel {
+      display: none;
+      grid-column: 1;
+      grid-row: 4;
+    }
+
+    /* The active panel is shown */
+    #notebooks-panel.mobile-active,
+    #notes-panel.mobile-active,
+    #editor-panel.mobile-active {
+      display: flex;
+    }
+
+    /* Tags page stays full-width */
+    #tags-page { grid-column: 1; grid-row: 4; }
+
+    /* Back buttons (hidden on desktop via inline style, shown here) */
+    .mobile-back { display: inline-flex !important; }
+
+    /* Modal full-width */
+    .modal { min-width: 90vw; max-width: 95vw; }
+
+    /* Auth box full-width */
+    #auth-box { width: 90vw; padding: 32px 20px; }
+
+    /* Tighter editor padding */
+    #editor-content { padding: 12px 14px; }
+
+    /* Hide clock to save header space */
+    #clock { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -937,7 +1106,9 @@
     <div id="auth-subtitle">&gt;_ AUTHENTICATION REQUIRED</div>
     <div id="auth-error"></div>
     <button class="auth-btn primary" onclick="loginWithGoogle()">[ SIGN IN WITH GOOGLE ]</button>
-    <div id="auth-hint">you will be redirected to Google to sign in</div>
+    <div style="margin:16px 0;text-align:center;font-size:10px;color:var(--text-dim);letter-spacing:2px;">— OR —</div>
+    <button class="auth-btn" onclick="startGuestSession()">[ TRY IT OUT ]</button>
+    <div id="auth-hint">demo mode — your data is saved locally and can be linked to a Google account later</div>
   </div>
 </div>
 
@@ -956,7 +1127,14 @@
   <nav id="nav-bar">
     <button class="nav-btn active" id="nav-notebooks" onclick="showView('notebooks')">[NOTEBOOKS]</button>
     <button class="nav-btn" id="nav-tags" onclick="showView('tags')">[TAGS]</button>
+    <button class="nav-btn" id="nav-theme" onclick="showThemeModal()" style="margin-left:auto;border-left:1px solid var(--border);border-right:none;">[THEME]</button>
   </nav>
+
+  <!-- Guest mode banner -->
+  <div id="guest-banner" style="display:none">
+    <span id="guest-banner-text">DEMO MODE — your notes are saved for this session.</span>
+    <button onclick="loginWithGoogle()">[ SIGN IN WITH GOOGLE TO SAVE PERMANENTLY ]</button>
+  </div>
 
   <!-- Tags page (full-width, hidden by default) -->
   <div id="tags-page">
@@ -976,8 +1154,11 @@
     <div class="panel-header">
       <span>NOTEBOOKS</span>
       <div class="panel-header-actions">
+        <button class="icon-btn" onclick="showExportModal()" title="Export .enex">[↓]</button>
+        <button class="icon-btn" onclick="showImportModal()" title="Import .enex">[↑]</button>
         <button class="icon-btn" onclick="showNewNotebookModal()" title="New notebook">[+]</button>
       </div>
+      <input type="file" id="import-file-input" accept=".enex" multiple style="display:none" onchange="onImportFileChosen(this)">
     </div>
     <div class="panel-body" id="notebook-list"></div>
   </div>
@@ -985,9 +1166,10 @@
   <!-- Notes panel -->
   <div class="panel" id="notes-panel">
     <div class="panel-header">
+      <button class="icon-btn mobile-back" onclick="mobileBack('notebooks')" style="display:none" title="Back">[←]</button>
       <span id="notes-panel-title">NOTES</span>
       <div class="panel-header-actions">
-        <button class="icon-btn" onclick="showNewNoteModal()" title="New note">[+]</button>
+        <button class="icon-btn" id="new-note-btn" onclick="showNewNoteModal()" title="New note">[+]</button>
       </div>
     </div>
     <div id="search-bar">
@@ -1002,9 +1184,16 @@
   <!-- Editor panel -->
   <div id="editor-panel">
     <div id="editor-toolbar">
+      <button class="toolbar-btn mobile-back" onclick="mobileBack('notes')" style="display:none" title="Back">[←]</button>
+      <div class="separator mobile-back" style="display:none"></div>
       <button class="toolbar-btn" onclick="togglePin()" id="pin-btn" title="Pin note">[PIN]</button>
       <div class="separator"></div>
+      <button class="toolbar-btn" onclick="insertTask()" title="Add task item">[+ TASK]</button>
+      <button class="toolbar-btn" onclick="toggleTaskView()" id="task-view-btn" title="Toggle task view">[☑]</button>
+      <div class="separator"></div>
       <button class="toolbar-btn" onclick="saveNote()" title="Save">[SAVE]</button>
+      <div class="separator"></div>
+      <button class="toolbar-btn" onclick="showMoveNoteModal()" title="Move to notebook">[MOVE]</button>
       <div class="separator"></div>
       <button class="toolbar-btn danger" onclick="confirmDeleteNote()" title="Delete note">[DEL]</button>
       <span id="save-status"></span>
@@ -1028,6 +1217,7 @@
                  onkeydown="onTagKeydown(event)" onfocus="this.placeholder='+ add tag (enter)'" onblur="this.placeholder='+ add tag'">
         </div>
         <textarea id="note-body" placeholder="// begin writing..." oninput="onBodyChange()" onkeydown="handleEditorKey(event)"></textarea>
+        <div id="note-preview" style="display:none"></div>
       </div>
     </div>
   </div>
@@ -1057,15 +1247,17 @@
 //  STATE
 // ═══════════════════════════════════════════════════════════
 const state = {
-  notebooks:       [],
-  notes:           [],        // notes in current notebook
-  tags:            [],        // all tags
-  activeNotebook:  null,
-  activeNote:      null,
-  searchQuery:     '',
-  filterTags:      new Set(),
-  saveTimer:       null,
-  dirty:           false,
+  notebooks:        [],
+  sharedNotebooks:  [],
+  notes:            [],        // notes in current notebook
+  tags:             [],        // all tags
+  activeNotebook:   null,
+  activeNote:       null,
+  searchQuery:      '',
+  filterTags:       new Set(),
+  saveTimer:        null,
+  dirty:            false,
+  taskView:         false,
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -1083,31 +1275,50 @@ function showAuthScreen() {
 function showMainApp() {
   document.getElementById('auth-screen').style.display = 'none';
   document.getElementById('app').style.display = 'grid';
+  setMobilePanel('notebooks');
 }
 
 function loginWithGoogle() {
-  window.location.href = '/api/auth/google';
+  const token = getToken();
+  // If the user has a guest session, pass the token so the server can migrate their data.
+  const url = token ? `/api/auth/google?guest_token=${encodeURIComponent(token)}` : '/api/auth/google';
+  window.location.href = url;
+}
+
+async function startGuestSession() {
+  try {
+    const data = await POST('/api/auth/guest', {});
+    setToken(data.token);
+    await afterLogin();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+function setGuestBanner(isGuest) {
+  document.getElementById('guest-banner').style.display = isGuest ? 'flex' : 'none';
 }
 
 async function afterLogin() {
   showMainApp();
   try {
     const me = await GET('/api/auth/me');
-    document.getElementById('header-user').textContent = me.email;
+    document.getElementById('header-user').textContent = me.is_guest ? 'DEMO' : me.email;
+    setGuestBanner(me.is_guest);
   } catch(_) {}
   await loadAll();
 }
 
 function logout() {
   clearToken();
-  state.notebooks = [];
-  state.notes = [];
-  state.tags = [];
-  state.activeNotebook = null;
-  state.activeNote = null;
-  state.filterTags = new Set();
-  state.searchQuery = '';
+  state.notebooks       = [];
+  state.sharedNotebooks = [];
+  state.notes           = [];
+  state.tags            = [];
+  state.activeNotebook  = null;
+  state.activeNote      = null;
+  state.filterTags      = new Set();
+  state.searchQuery     = '';
   document.getElementById('header-user').textContent = '';
+  setGuestBanner(false);
   showAuthScreen();
 }
 
@@ -1115,6 +1326,7 @@ function logout() {
 //  INIT
 // ═══════════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', async () => {
+  loadTheme();
   startClock();
 
   const params = new URLSearchParams(window.location.search);
@@ -1139,7 +1351,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     showMainApp();
     try {
       const me = await GET('/api/auth/me');
-      document.getElementById('header-user').textContent = me.email;
+      document.getElementById('header-user').textContent = me.is_guest ? 'DEMO' : me.email;
+      setGuestBanner(me.is_guest);
     } catch(_) {
       clearToken();
       showAuthScreen();
@@ -1152,7 +1365,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function loadAll() {
-  await Promise.all([loadNotebooks(), loadTags()]);
+  await Promise.all([loadNotebooks(), loadTags(), loadSharedNotebooks()]);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1207,6 +1420,18 @@ async function loadNotebooks() {
   }
 }
 
+async function loadSharedNotebooks() {
+  try {
+    state.sharedNotebooks = await GET('/api/shared');
+    state.sharedNotebookMap = {};
+    for (const nb of state.sharedNotebooks) state.sharedNotebookMap[nb.id] = nb;
+  } catch(_) {
+    state.sharedNotebooks = [];
+    state.sharedNotebookMap = {};
+  }
+  renderNotebooks();
+}
+
 function renderNotebooks() {
   const el = document.getElementById('notebook-list');
   if (!state.notebooks.length) {
@@ -1227,14 +1452,33 @@ function renderNotebooks() {
       html += `<div style="padding:8px 12px 4px;font-size:9px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;">▸ ${esc(stack)}</div>`;
     }
     for (const nb of nbs) {
-      const active = state.activeNotebook && state.activeNotebook.id === nb.id;
+      const active = state.activeNotebook && state.activeNotebook.id === nb.id && !state.activeNotebook.shared;
       html += `<div class="notebook-item ${active ? 'active' : ''}" onclick="selectNotebookById('${nb.id}')">
         <span class="nb-icon">📁</span>
         <span class="nb-name">${esc(nb.name)}</span>
+        <span class="nb-rename" onclick="event.stopPropagation();showRenameNotebookModal('${esc(nb.name)}')" title="Rename">✎</span>
+        <span class="nb-share" onclick="event.stopPropagation();showShareModal('${esc(nb.name)}')" title="Share">⇒</span>
         <span class="nb-delete" onclick="event.stopPropagation();deleteNotebook('${esc(nb.name)}')" title="Delete">✕</span>
       </div>`;
     }
   }
+
+  // Shared with me
+  if (state.sharedNotebooks && state.sharedNotebooks.length) {
+    html += `<div style="padding:8px 12px 4px;margin-top:4px;border-top:1px solid var(--border);font-size:9px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;">SHARED WITH ME</div>`;
+    for (const nb of state.sharedNotebooks) {
+      const active = state.activeNotebook && state.activeNotebook.id === nb.id && state.activeNotebook.shared;
+      const permIcon = nb.permission === 'edit' ? '✎' : '👁';
+      const owner = esc(nb.owner_name || nb.owner_email.split('@')[0]);
+      html += `<div class="notebook-item ${active ? 'active' : ''}" onclick="selectSharedNotebookById('${nb.id}')">
+        <span class="nb-icon">📂</span>
+        <span class="nb-name">${esc(nb.name)}</span>
+        <span style="font-size:9px;color:var(--text-dim);flex-shrink:0;">${owner}</span>
+        <span style="font-size:10px;color:var(--green-dim);flex-shrink:0;" title="${nb.permission}">${permIcon}</span>
+      </div>`;
+    }
+  }
+
   el.innerHTML = html;
 }
 
@@ -1251,7 +1495,142 @@ async function selectNotebook(nb) {
   renderNotebooks();
   document.getElementById('notes-panel-title').textContent = `NOTES // ${nb.name}`;
   document.getElementById('sb-notebook').textContent = nb.name;
+  document.getElementById('new-note-btn').style.display = '';
   await loadNotes();
+  setMobilePanel('notes');
+}
+
+function selectSharedNotebookById(id) {
+  const nb = state.sharedNotebookMap && state.sharedNotebookMap[id];
+  if (!nb) { toast('shared notebook not found', 'error'); return; }
+  selectSharedNotebook(nb);
+}
+
+async function selectSharedNotebook(nb) {
+  state.activeNotebook = { ...nb, shared: true };
+  state.activeNote = null;
+  clearEditor();
+  renderNotebooks();
+  document.getElementById('notes-panel-title').textContent = `NOTES // ${nb.name}`;
+  document.getElementById('sb-notebook').textContent = nb.name;
+  document.getElementById('new-note-btn').style.display = nb.permission === 'edit' ? '' : 'none';
+  await loadNotes();
+  setMobilePanel('notes');
+}
+
+function showRenameNotebookModal(oldName) {
+  showModal('RENAME NOTEBOOK',
+    `<div class="modal-field">
+       <label class="modal-label">new name</label>
+       <input class="modal-input" id="m-nb-rename" autocomplete="off" value="${esc(oldName)}">
+     </div>`,
+    [
+      { label: 'CANCEL', cls: '', action: closeModal },
+      { label: 'RENAME', cls: 'btn-primary', action: () => doRenameNotebook(oldName) },
+    ]
+  );
+  const input = document.getElementById('m-nb-rename');
+  setTimeout(() => { input.focus(); input.select(); }, 50);
+}
+
+async function doRenameNotebook(oldName) {
+  const newName = document.getElementById('m-nb-rename').value.trim();
+  if (!newName || newName === oldName) { closeModal(); return; }
+  try {
+    const nb = await PATCH(`/api/notebooks/${encodeURIComponent(oldName)}`, { name: newName });
+    closeModal();
+    toast(`renamed to "${nb.name}"`);
+    if (state.activeNotebook && state.activeNotebook.name === oldName) {
+      state.activeNotebook = nb;
+      document.getElementById('notes-panel-title').textContent = `NOTES // ${nb.name}`;
+      document.getElementById('sb-notebook').textContent = nb.name;
+    }
+    await loadNotebooks();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function showShareModal(notebookName) {
+  showModal(`SHARE: ${notebookName}`,
+    `<div id="share-modal-content"><div style="color:var(--text-dim);font-size:11px;padding:8px 0;">loading…</div></div>`,
+    [{ label: 'CLOSE', cls: '', action: closeModal }]
+  );
+  await refreshShareModal(notebookName);
+}
+
+async function refreshShareModal(notebookName) {
+  const content = document.getElementById('share-modal-content');
+  if (!content) return;
+  try {
+    const shares = await GET(`/api/notebooks/${encodeURIComponent(notebookName)}/shares`);
+    const shareRows = shares.length
+      ? shares.map(s => `
+          <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);">
+            <span style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;">${esc(s.display_name || s.email)}</span>
+            <span style="font-size:10px;color:var(--text-dim);">${esc(s.email)}</span>
+            <select onchange="doUpdateShare('${esc(notebookName)}','${s.user_id}',this.value)"
+                    style="background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:10px;padding:2px 4px;cursor:pointer;">
+              <option value="read"  ${s.permission==='read'  ? 'selected':''}>read</option>
+              <option value="edit"  ${s.permission==='edit'  ? 'selected':''}>edit</option>
+            </select>
+            <span style="cursor:pointer;color:var(--red);font-size:11px;padding:2px 4px;" onclick="doRemoveShare('${esc(notebookName)}','${s.user_id}')">✕</span>
+          </div>`).join('')
+      : '<div style="color:var(--text-dim);font-size:11px;padding:5px 0;">not shared with anyone yet</div>';
+
+    content.innerHTML = `
+      <div class="modal-field">
+        <label class="modal-label">add collaborator</label>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input class="modal-input" id="share-email-input" placeholder="user@example.com"
+                 style="flex:1;padding:6px 10px;" autocomplete="off">
+          <select class="modal-input" id="share-perm-select"
+                  style="width:72px;padding:6px 6px;cursor:pointer;">
+            <option value="read">read</option>
+            <option value="edit">edit</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="doAddShare('${esc(notebookName)}')"
+                style="margin-top:8px;width:100%;">[+ ADD]</button>
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">current access</label>
+        ${shareRows}
+      </div>`;
+    setTimeout(() => document.getElementById('share-email-input')?.focus(), 50);
+  } catch(e) {
+    if (content) content.innerHTML = `<div style="color:var(--red);font-size:11px;">${esc(e.message)}</div>`;
+  }
+}
+
+async function doAddShare(notebookName) {
+  const email      = document.getElementById('share-email-input')?.value.trim();
+  const permission = document.getElementById('share-perm-select')?.value || 'read';
+  if (!email) { toast('enter an email address', 'error'); return; }
+  try {
+    await POST(`/api/notebooks/${encodeURIComponent(notebookName)}/shares`, { email, permission });
+    toast(`shared with ${email}`);
+    await refreshShareModal(notebookName);
+    await loadSharedNotebooks();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function doUpdateShare(notebookName, userId, permission) {
+  try {
+    await fetch(`/api/notebooks/${encodeURIComponent(notebookName)}/shares/${userId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` },
+      body: JSON.stringify({ permission }),
+    });
+    toast(`permission updated to ${permission}`);
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function doRemoveShare(notebookName, userId) {
+  try {
+    await DELETE(`/api/notebooks/${encodeURIComponent(notebookName)}/shares/${userId}`);
+    toast('share removed');
+    await refreshShareModal(notebookName);
+    await loadSharedNotebooks();
+  } catch(e) { toast(e.message, 'error'); }
 }
 
 async function deleteNotebook(name) {
@@ -1310,9 +1689,14 @@ async function doCreateNotebook() {
 // ═══════════════════════════════════════════════════════════
 async function loadNotes() {
   if (!state.activeNotebook) return;
-  const endpoint = state.searchQuery
-    ? `/api/search?q=${encodeURIComponent(state.searchQuery)}&notebook=${encodeURIComponent(state.activeNotebook.name)}`
-    : `/api/notebooks/${encodeURIComponent(state.activeNotebook.name)}/notes`;
+  let endpoint;
+  if (state.activeNotebook.shared) {
+    endpoint = `/api/shared/${state.activeNotebook.id}/notes`;
+  } else if (state.searchQuery) {
+    endpoint = `/api/search?q=${encodeURIComponent(state.searchQuery)}&notebook=${encodeURIComponent(state.activeNotebook.name)}`;
+  } else {
+    endpoint = `/api/notebooks/${encodeURIComponent(state.activeNotebook.name)}/notes`;
+  }
   try {
     state.notes = await GET(endpoint);
     renderNotes();
@@ -1366,9 +1750,11 @@ async function selectNote(id) {
   renderNote(note);
   renderNotes();
   document.getElementById('sb-note').textContent = note.title || '(untitled)';
+  setMobilePanel('editor');
 }
 
 function renderNote(note) {
+  exitTaskView();
   document.getElementById('empty-state').style.display = 'none';
   document.getElementById('note-editor').style.display = 'flex';
   document.getElementById('note-title-input').value = note.title;
@@ -1402,6 +1788,80 @@ function clearEditor() {
   document.getElementById('empty-state').style.display = 'flex';
   document.getElementById('note-editor').style.display = 'none';
   document.getElementById('sb-note').textContent = 'no note selected';
+  exitTaskView();
+}
+
+// ── Task list ────────────────────────────────────────────────
+
+function insertTask() {
+  const ta = document.getElementById('note-body');
+  // If we're in preview mode, switch back to edit first
+  if (state.taskView) toggleTaskView();
+  const start = ta.selectionStart;
+  const val = ta.value;
+  const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+  const prefix = '- [ ] ';
+  ta.value = val.slice(0, lineStart) + prefix + val.slice(lineStart);
+  ta.selectionStart = ta.selectionEnd = lineStart + prefix.length;
+  ta.focus();
+  onBodyChange();
+}
+
+function toggleTaskView() {
+  state.taskView = !state.taskView;
+  const ta  = document.getElementById('note-body');
+  const pre = document.getElementById('note-preview');
+  const btn = document.getElementById('task-view-btn');
+  if (state.taskView) {
+    renderTaskPreview();
+    ta.style.display  = 'none';
+    pre.style.display = 'block';
+    btn.textContent   = '[✎]';
+    btn.classList.add('active');
+  } else {
+    ta.style.display  = '';
+    pre.style.display = 'none';
+    btn.textContent   = '[☑]';
+    btn.classList.remove('active');
+  }
+}
+
+function exitTaskView() {
+  if (!state.taskView) return;
+  state.taskView = false;
+  document.getElementById('note-body').style.display    = '';
+  document.getElementById('note-preview').style.display = 'none';
+  const btn = document.getElementById('task-view-btn');
+  btn.textContent = '[☑]';
+  btn.classList.remove('active');
+}
+
+function renderTaskPreview() {
+  const lines = document.getElementById('note-body').value.split('\n');
+  document.getElementById('note-preview').innerHTML = lines.map((line, i) => {
+    const m = line.match(/^(\s*)- \[([ x])\] (.*)$/);
+    if (m) {
+      const done = m[2] === 'x';
+      const indent = m[1].length * 16;
+      return `<div class="task-item ${done ? 'done' : ''}" style="padding-left:${indent}px">
+        <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleTask(${i}, this)">
+        <span class="task-label">${esc(m[3])}</span>
+      </div>`;
+    }
+    return `<div class="preview-line">${esc(line) || '\u00a0'}</div>`;
+  }).join('');
+}
+
+function toggleTask(lineIndex, checkbox) {
+  const ta    = document.getElementById('note-body');
+  const lines = ta.value.split('\n');
+  const line  = lines[lineIndex];
+  if (/^(\s*)- \[ \] /.test(line))      lines[lineIndex] = line.replace('- [ ] ', '- [x] ');
+  else if (/^(\s*)- \[x\] /.test(line)) lines[lineIndex] = line.replace('- [x] ', '- [ ] ');
+  ta.value = lines.join('\n');
+  onBodyChange();
+  // Update visual state in-place — no full re-render needed
+  checkbox.closest('.task-item').classList.toggle('done', checkbox.checked);
 }
 
 function showNewNoteModal() {
@@ -1422,7 +1882,12 @@ function showNewNoteModal() {
 async function doCreateNote() {
   const title = document.getElementById('m-note-title').value.trim() || '(untitled)';
   try {
-    const note = await POST(`/api/notebooks/${encodeURIComponent(state.activeNotebook.name)}/notes`, { title, content: '' });
+    let note;
+    if (state.activeNotebook.shared) {
+      note = await POST(`/api/shared/${state.activeNotebook.id}/notes`, { title, content: '' });
+    } else {
+      note = await POST(`/api/notebooks/${encodeURIComponent(state.activeNotebook.name)}/notes`, { title, content: '' });
+    }
     closeModal();
     toast(`note created`);
     await loadNotes();
@@ -1438,6 +1903,7 @@ function onTitleChange() { markDirty(); }
 function onBodyChange()  { markDirty(); }
 
 function markDirty() {
+  if (state.activeNotebook && state.activeNotebook.shared && state.activeNotebook.permission !== 'edit') return;
   state.dirty = true;
   setSaveStatus('saving...');
   clearTimeout(state.saveTimer);
@@ -1446,6 +1912,11 @@ function markDirty() {
 
 async function saveNote(auto = false) {
   if (!state.activeNote) return;
+  // Read-only shared notebooks: skip save silently on auto, warn on manual
+  if (state.activeNotebook && state.activeNotebook.shared && state.activeNotebook.permission !== 'edit') {
+    if (!auto) toast('this notebook is read-only', 'error');
+    return;
+  }
   clearTimeout(state.saveTimer);
   const title   = document.getElementById('note-title-input').value.trim() || '(untitled)';
   const content = document.getElementById('note-body').value;
@@ -1457,10 +1928,7 @@ async function saveNote(auto = false) {
     setSaveStatus('saved');
     setTimeout(() => { if (!state.dirty) setSaveStatus(''); }, 2000);
     if (!auto) toast('note saved');
-    // Refresh note list to update preview
-    const notes = await GET(`/api/notebooks/${encodeURIComponent(state.activeNotebook.name)}/notes`);
-    state.notes = notes;
-    renderNotes();
+    await loadNotes();
     document.getElementById('sb-note').textContent = title;
   } catch(e) { toast(e.message, 'error'); }
 }
@@ -1475,6 +1943,37 @@ async function togglePin() {
     pinBtn.classList.toggle('active', newPin);
     pinBtn.textContent = newPin ? '[UNPIN]' : '[PIN]';
     toast(newPin ? 'note pinned' : 'note unpinned');
+    await loadNotes();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+function showMoveNoteModal() {
+  if (!state.activeNote) return;
+  const others = state.notebooks.filter(nb => nb.id !== state.activeNotebook?.id);
+  if (!others.length) { toast('no other notebooks to move to', 'error'); return; }
+  const options = others.map(nb =>
+    `<option value="${esc(nb.name)}">${esc(nb.name)}</option>`
+  ).join('');
+  showModal('MOVE NOTE',
+    `<div class="modal-field">
+       <label class="modal-label">move "<span style="color:var(--text-bright)">${esc(state.activeNote.title)}</span>" to</label>
+       <select class="modal-input" id="m-move-notebook" style="cursor:pointer">${options}</select>
+     </div>`,
+    [
+      { label: 'CANCEL', cls: '', action: closeModal },
+      { label: 'MOVE',   cls: 'btn-primary', action: doMoveNote },
+    ]
+  );
+}
+
+async function doMoveNote() {
+  const notebook = document.getElementById('m-move-notebook').value;
+  try {
+    await POST(`/api/notes/${state.activeNote.id}/move`, { notebook });
+    closeModal();
+    toast(`moved to "${notebook}"`);
+    state.activeNote = null;
+    clearEditor();
     await loadNotes();
   } catch(e) { toast(e.message, 'error'); }
 }
@@ -1585,6 +2084,201 @@ async function removeTag(tag) {
 // ═══════════════════════════════════════════════════════════
 //  VIEW SWITCHING
 // ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
+//  THEMES
+// ═══════════════════════════════════════════════════════════
+
+const THEMES = {
+  green: {
+    label: 'Green',
+    vars: {
+      '--green':            '#00ff41',
+      '--green-dim':        '#00cc33',
+      '--green-dark':       '#003a10',
+      '--green-glow':       '#00ff4133',
+      '--amber':            '#ffb700',
+      '--amber-dim':        '#cc9200',
+      '--red':              '#ff2244',
+      '--bg':               '#020c04',
+      '--bg2':              '#050f06',
+      '--bg3':              '#081408',
+      '--panel':            '#0a180b',
+      '--panel2':           '#0d1e0e',
+      '--border':           '#1a4020',
+      '--border-bright':    '#2d6b36',
+      '--text':             '#a0e8a8',
+      '--text-dim':         '#4a8050',
+      '--text-bright':      '#d0f8d8',
+      '--scanline-opacity': '0.03',
+    },
+    swatches: ['#00ff41', '#020c04', '#a0e8a8'],
+  },
+  amber: {
+    label: 'Amber',
+    vars: {
+      '--green':            '#ffb700',
+      '--green-dim':        '#cc9200',
+      '--green-dark':       '#3a2800',
+      '--green-glow':       '#ffb70033',
+      '--amber':            '#ff6600',
+      '--amber-dim':        '#cc5200',
+      '--red':              '#ff4455',
+      '--bg':               '#0c0800',
+      '--bg2':              '#120a00',
+      '--bg3':              '#160d00',
+      '--panel':            '#1a1000',
+      '--panel2':           '#201400',
+      '--border':           '#402800',
+      '--border-bright':    '#6b4400',
+      '--text':             '#e8c880',
+      '--text-dim':         '#806040',
+      '--text-bright':      '#f8e8c0',
+      '--scanline-opacity': '0.03',
+    },
+    swatches: ['#ffb700', '#0c0800', '#e8c880'],
+  },
+  cyan: {
+    label: 'Cyan',
+    vars: {
+      '--green':            '#00e5ff',
+      '--green-dim':        '#00b8cc',
+      '--green-dark':       '#002a33',
+      '--green-glow':       '#00e5ff33',
+      '--amber':            '#ff9900',
+      '--amber-dim':        '#cc7700',
+      '--red':              '#ff2244',
+      '--bg':               '#020a0c',
+      '--bg2':              '#040d10',
+      '--bg3':              '#061014',
+      '--panel':            '#081416',
+      '--panel2':           '#0a1820',
+      '--border':           '#103040',
+      '--border-bright':    '#1a5060',
+      '--text':             '#80d8e8',
+      '--text-dim':         '#3a6070',
+      '--text-bright':      '#c0f0f8',
+      '--scanline-opacity': '0.03',
+    },
+    swatches: ['#00e5ff', '#020a0c', '#80d8e8'],
+  },
+  purple: {
+    label: 'Purple',
+    vars: {
+      '--green':            '#cc00ff',
+      '--green-dim':        '#9900cc',
+      '--green-dark':       '#200033',
+      '--green-glow':       '#cc00ff33',
+      '--amber':            '#ff6600',
+      '--amber-dim':        '#cc5200',
+      '--red':              '#ff2244',
+      '--bg':               '#080012',
+      '--bg2':              '#0c0018',
+      '--bg3':              '#10001e',
+      '--panel':            '#140022',
+      '--panel2':           '#180028',
+      '--border':           '#300060',
+      '--border-bright':    '#500090',
+      '--text':             '#d090e8',
+      '--text-dim':         '#604880',
+      '--text-bright':      '#f0c8ff',
+      '--scanline-opacity': '0.03',
+    },
+    swatches: ['#cc00ff', '#080012', '#d090e8'],
+  },
+  evernote: {
+    label: 'Evernote',
+    vars: {
+      '--green':            '#00A82D',
+      '--green-dim':        '#008F24',
+      '--green-dark':       '#E8F5EB',
+      '--green-glow':       '#00A82D22',
+      '--amber':            '#E67E00',
+      '--amber-dim':        '#C46B00',
+      '--red':              '#D93025',
+      '--bg':               '#FFFFFF',
+      '--bg2':              '#F8F8F8',
+      '--bg3':              '#F0F0F0',
+      '--panel':            '#F5F5F5',
+      '--panel2':           '#EFEFEF',
+      '--border':           '#E0E0E0',
+      '--border-bright':    '#C8C8C8',
+      '--text':             '#1A1A1A',
+      '--text-dim':         '#7B7B7B',
+      '--text-bright':      '#000000',
+      '--scanline-opacity': '0',
+    },
+    swatches: ['#00A82D', '#FFFFFF', '#1A1A1A'],
+  },
+  light: {
+    label: 'Light',
+    vars: {
+      '--green':            '#1a7a3a',
+      '--green-dim':        '#2a9a4a',
+      '--green-dark':       '#e0f0e6',
+      '--green-glow':       '#1a7a3a22',
+      '--amber':            '#b86000',
+      '--amber-dim':        '#d07800',
+      '--red':              '#cc1133',
+      '--bg':               '#f5f5f0',
+      '--bg2':              '#eeede8',
+      '--bg3':              '#e8e7e0',
+      '--panel':            '#eceae4',
+      '--panel2':           '#e6e4dc',
+      '--border':           '#c8c5b8',
+      '--border-bright':    '#a0a090',
+      '--text':             '#2a3a2a',
+      '--text-dim':         '#708070',
+      '--text-bright':      '#101a10',
+      '--scanline-opacity': '0',
+    },
+    swatches: ['#1a7a3a', '#f5f5f0', '#2a3a2a'],
+  },
+};
+
+function applyTheme(name) {
+  const theme = THEMES[name];
+  if (!theme) return;
+  const root = document.documentElement;
+  Object.entries(theme.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+  localStorage.setItem('nn_theme', name);
+}
+
+function loadTheme() {
+  const saved = localStorage.getItem('nn_theme');
+  if (saved && THEMES[saved]) applyTheme(saved);
+}
+
+function showThemeModal() {
+  const current = localStorage.getItem('nn_theme') || 'green';
+  const cards = Object.entries(THEMES).map(([key, t]) => `
+    <div class="theme-card ${key === current ? 'selected' : ''}" onclick="applyTheme('${key}');showThemeModal()">
+      <div class="theme-card-swatches">
+        ${t.swatches.map(c => `<div class="swatch" style="background:${c}"></div>`).join('')}
+      </div>
+      <div class="theme-card-name">${t.label}</div>
+    </div>`).join('');
+
+  showModal('THEME',
+    `<div id="theme-grid">${cards}</div>`,
+    [{ label: 'CLOSE', cls: '', action: closeModal }]
+  );
+}
+
+function isMobile() {
+  return window.matchMedia('(max-width: 768px)').matches;
+}
+
+function setMobilePanel(panel) {
+  if (!isMobile()) return;
+  const map = { notebooks: 'notebooks-panel', notes: 'notes-panel', editor: 'editor-panel' };
+  Object.values(map).forEach(id => document.getElementById(id).classList.remove('mobile-active'));
+  if (map[panel]) document.getElementById(map[panel]).classList.add('mobile-active');
+}
+
+function mobileBack(to) {
+  setMobilePanel(to);
+}
+
 function showView(view) {
   const notebooksPanel  = document.getElementById('notebooks-panel');
   const notesPanel      = document.getElementById('notes-panel');
@@ -1640,6 +2334,7 @@ function filterTagCards(query) {
 async function selectTagFilter(tagName) {
   // Switch to notebooks view and activate the tag filter
   showView('notebooks');
+  setMobilePanel('notes');
   state.filterTags.clear();
   state.filterTags.add(tagName);
   // Show the tag bar with this filter active
@@ -1659,6 +2354,146 @@ async function deleteTagFromPage(name) {
     await loadTags();
     renderTagsPage();
   } catch(e) { toast(e.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  IMPORT
+// ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
+//  EXPORT
+// ═══════════════════════════════════════════════════════════
+
+function showExportModal() {
+  if (!state.notebooks.length) { toast('no notebooks to export', 'error'); return; }
+  const items = state.notebooks.map(nb => `
+    <div style="display:flex;align-items:center;gap:8px;padding:3px 0;">
+      <input type="checkbox" class="export-nb-check" id="exp-${nb.id}"
+             value="${esc(nb.name)}" checked style="accent-color:var(--green)">
+      <label for="exp-${nb.id}" style="cursor:pointer;font-size:12px;flex:1;">${esc(nb.name)}</label>
+    </div>`).join('');
+
+  showModal('EXPORT NOTEBOOKS',
+    `<div style="display:flex;gap:8px;margin-bottom:10px;">
+       <button class="btn" onclick="setExportAll(true)"  style="font-size:11px;padding:4px 10px;">all</button>
+       <button class="btn" onclick="setExportAll(false)" style="font-size:11px;padding:4px 10px;">none</button>
+     </div>
+     <div style="max-height:220px;overflow-y:auto;">${items}</div>
+     <div style="margin-top:10px;font-size:11px;color:var(--text-dim);line-height:1.6;">
+       one notebook → .enex &nbsp;|&nbsp; multiple → .zip (one .enex per notebook)
+     </div>`,
+    [
+      { label: 'CANCEL', cls: '', action: closeModal },
+      { label: 'EXPORT', cls: 'btn-primary', action: doExport },
+    ]
+  );
+}
+
+function setExportAll(checked) {
+  document.querySelectorAll('.export-nb-check').forEach(cb => cb.checked = checked);
+}
+
+async function doExport() {
+  const notebooks = Array.from(document.querySelectorAll('.export-nb-check:checked'))
+    .map(cb => cb.value);
+  if (!notebooks.length) { toast('select at least one notebook', 'error'); return; }
+
+  closeModal();
+  toast('preparing export…');
+
+  try {
+    const token = getToken();
+    const res = await fetch('/api/export', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ notebooks }),
+    });
+    if (res.status === 401) { clearToken(); showAuthScreen(); return; }
+    if (!res.ok) { const d = await res.json(); toast(d.error || 'export failed', 'error'); return; }
+
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    const cd = res.headers.get('Content-Disposition') || '';
+    const m  = cd.match(/filename="([^"]+)"/);
+    a.download = m ? m[1] : 'export.enex';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast(`exported ${notebooks.length} notebook${notebooks.length !== 1 ? 's' : ''}`);
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+function showImportModal() {
+  showModal('IMPORT .ENEX',
+    `<div class="modal-field" style="display:flex;align-items:center;gap:10px;">
+       <input type="checkbox" id="m-import-skip-dupes" style="accent-color:var(--green)">
+       <label for="m-import-skip-dupes" style="font-size:11px;color:var(--text-dim);letter-spacing:1px;">skip duplicate titles</label>
+     </div>
+     <div class="modal-field">
+       <label class="modal-label">files — each file creates its own notebook</label>
+       <button class="btn" id="m-import-pick-btn" onclick="document.getElementById('import-file-input').click()" style="width:100%;text-align:left;">[  choose .enex files  ]</button>
+     </div>`,
+    [
+      { label: 'CANCEL', cls: '', action: closeModal },
+      { label: 'IMPORT', cls: 'btn-primary', action: doImport },
+    ]
+  );
+}
+
+function onImportFileChosen(input) {
+  const btn = document.getElementById('m-import-pick-btn');
+  if (!btn) return;
+  const count = input.files.length;
+  if (count === 1) btn.textContent = `[  ${input.files[0].name}  ]`;
+  else if (count > 1) btn.textContent = `[  ${count} files selected  ]`;
+}
+
+async function doImport() {
+  const files    = Array.from(document.getElementById('import-file-input').files);
+  const skipDups = document.getElementById('m-import-skip-dupes').checked;
+  if (!files.length) { toast('choose at least one .enex file', 'error'); return; }
+
+  closeModal();
+  toast(`importing ${files.length} file${files.length !== 1 ? 's' : ''}…`);
+
+  const token = getToken();
+  let totalImported = 0, totalSkipped = 0, totalErrors = 0;
+  const notebooks = [];
+
+  for (const file of files) {
+    const notebookName = file.name.replace(/\.enex$/i, '');
+    const form = new FormData();
+    form.append('file', file);
+    form.append('notebook', notebookName);
+    form.append('skip_duplicates', skipDups ? 'true' : 'false');
+
+    try {
+      const res = await fetch('/api/import', {
+        method: 'POST',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        body: form,
+      });
+      if (res.status === 401) { clearToken(); showAuthScreen(); return; }
+      const data = await res.json();
+      if (!res.ok) { totalErrors++; continue; }
+      totalImported += data.imported;
+      totalSkipped  += data.skipped || 0;
+      totalErrors   += data.errors  || 0;
+      if (!notebooks.includes(data.notebook)) notebooks.push(data.notebook);
+    } catch(e) { totalErrors++; }
+  }
+
+  document.getElementById('import-file-input').value = '';
+  const summary = `imported ${totalImported} note${totalImported !== 1 ? 's' : ''} across ${notebooks.length} notebook${notebooks.length !== 1 ? 's' : ''}` +
+    (totalSkipped ? `, ${totalSkipped} skipped` : '') +
+    (totalErrors  ? `, ${totalErrors} errors`   : '');
+  toast(summary);
+  await Promise.all([loadNotebooks(), loadTags()]);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1683,7 +2518,7 @@ function showModal(title, bodyHtml, actions) {
     const btn = document.createElement('button');
     btn.className = `btn ${a.cls}`;
     btn.textContent = a.label;
-    btn.onclick = a.action;
+    btn.onclick = () => a.action();
     actionsEl.appendChild(btn);
   });
   document.getElementById('modal-backdrop').style.display = 'flex';

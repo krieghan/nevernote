@@ -46,7 +46,7 @@ quick-xml = "0.36"
 scraper = "0.20"
 
 # Web server
-axum = { version = "0.7", features = ["macros"] }
+axum = { version = "0.7", features = ["macros", "multipart"] }
 tower = "0.4"
 tower-http = { version = "0.5", features = ["cors", "trace"] }
 
@@ -58,3 +58,6 @@ jsonwebtoken = "9"
 
 # HTTP client for Google OAuth token exchange and userinfo
 reqwest = { version = "0.12", features = ["json"] }
+
+# ZIP archive creation (multi-notebook export)
+zip = "2"

@@ -17,6 +17,9 @@ pub enum NevernoteError {
     #[error("User not found: {0}")]
     UserNotFound(String),
 
+    #[error("Access denied")]
+    Forbidden,
+
     #[error("Database error: {0}")]
     Database(#[from] sqlx::Error),
 }

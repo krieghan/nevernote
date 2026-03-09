@@ -44,29 +44,38 @@ pub fn decode_token(token: &str, secret: &str) -> Result<Uuid> {
 
 #[derive(Debug, Serialize, Deserialize)]
 struct StateClaims {
-    nonce: String, // random UUID to ensure uniqueness
-    exp: u64,
-    iat: u64,
+    nonce:    String,
+    exp:      u64,
+    iat:      u64,
+    guest_id: Option<String>, // guest user to migrate after OAuth sign-in
 }
 
 /// Create a short-lived signed state token for OAuth CSRF protection.
-pub fn create_state_token(secret: &str) -> Result<String> {
+/// Optionally embeds a guest user ID to enable data migration after sign-in.
+pub fn create_state_token(secret: &str, guest_id: Option<Uuid>) -> Result<String> {
     let now = chrono::Utc::now();
     let claims = StateClaims {
-        nonce: Uuid::new_v4().to_string(),
-        exp: (now + chrono::Duration::minutes(10)).timestamp() as u64,
-        iat: now.timestamp() as u64,
+        nonce:    Uuid::new_v4().to_string(),
+        exp:      (now + chrono::Duration::minutes(10)).timestamp() as u64,
+        iat:      now.timestamp() as u64,
+        guest_id: guest_id.map(|id| id.to_string()),
     };
     encode(&Header::default(), &claims, &EncodingKey::from_secret(secret.as_bytes()))
         .map_err(|e| anyhow::anyhow!("state token creation failed: {e}"))
 }
 
-/// Returns true if the state token has a valid signature and has not expired.
-pub fn verify_state_token(token: &str, secret: &str) -> bool {
-    decode::<StateClaims>(
+/// Verifies the state token. Returns `Ok(guest_id_option)` on success, `Err` if invalid/expired.
+pub fn verify_state_token(token: &str, secret: &str) -> Result<Option<Uuid>> {
+    let data = decode::<StateClaims>(
         token,
         &DecodingKey::from_secret(secret.as_bytes()),
         &Validation::default(),
     )
-    .is_ok()
+    .map_err(|e| anyhow::anyhow!("state token invalid: {e}"))?;
+    let guest_id = data.claims.guest_id
+        .as_deref()
+        .map(str::parse::<Uuid>)
+        .transpose()
+        .map_err(|e| anyhow::anyhow!("invalid guest_id in state: {e}"))?;
+    Ok(guest_id)
 }

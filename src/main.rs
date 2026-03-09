@@ -5,6 +5,7 @@ mod commands;
 mod display;
 mod error;
 mod enex;
+mod export;
 mod api;
 
 use anyhow::Result;
